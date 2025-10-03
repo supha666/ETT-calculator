@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>คำนวณขนาดท่อช่วยหายใจเด็ก (ETT) | 1–15 ปี</title>
+<meta name="description" content="เว็บช่วยคำนวณขนาดท่อช่วยหายใจ (ETT) เด็กอายุ 1–15 ปี เลือกชนิด cuffed/uncuffed พร้อมความลึก แบบ Responsive และกฎการปัดเศษใหม่ (ปัดเศษอายุ/4 ก่อนบวก)" />
+<style>
+  :root{ --ink:#0b0b0c; --sub:#555; --line:#e7e7ea; --bg:#fff; --accent:#0f6efd; }
+  html,body{ background:var(--bg); color:var(--ink); margin:0; padding:0; }
+  body{ font-family:"TH Sarabun New","Noto Sans Thai","Tahoma","Segoe UI",system-ui,-apple-system,sans-serif; line-height:1.6; }
+  .container{ max-width:960px; margin:auto; padding:24px clamp(12px,3vw,24px); }
+  header{ border-bottom:1px solid var(--line); padding-bottom:12px; margin-bottom:18px; }
+  h1{ font-size:clamp(24px,4.5vw,38px); margin:0 0 6px; }
+  .subtitle{ color:var(--sub); font-size:clamp(14px,2.4vw,18px); margin:0; }
+
+  .panel{ border:1px solid var(--line); border-radius:14px; background:#fff; padding:16px; margin-top:14px; }
+  .form-grid{ display:grid; gap:14px; grid-template-columns:1fr; }
+  @media(min-width:720px){ .form-grid{ grid-template-columns:1.2fr 1fr; } }
+  label{ display:block; font-weight:700; margin-bottom:6px; }
+  input[type=number],select{ width:100%; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font:inherit; background:#fff; }
+  .radio-group{ display:flex; gap:12px; flex-wrap:wrap; }
+  .badge{ display:inline-block; border:1px solid var(--line); border-radius:999px; padding:2px 10px; color:var(--sub); font-size:13px; }
+  .actions{ display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; }
+  .btn{ appearance:none; border:1px solid var(--line); border-radius:12px; background:#fff; padding:10px 14px; font:inherit; cursor:pointer; }
+  .btn.primary{ border-color:var(--accent); }
+
+  .result{ border:1px dashed var(--line); border-radius:14px; background:#fafafa; padding:16px; margin-top:14px; }
+  .kpi{ display:grid; gap:12px; grid-template-columns:1fr; }
+  @media(min-width:600px){ .kpi{ grid-template-columns:1fr 1fr; } }
+  .card{ border:1px solid var(--line); border-radius:12px; background:#fff; padding:14px; }
+  .card h3{ margin:0 0 6px; font-size:20px; }
+  .mono{ font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1; }
+  .note{ border:1px solid var(--line); border-radius:12px; background:#fff; padding:12px; margin-top:12px; color:var(--sub); font-size:14px; }
+
+  .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .sr-only{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); border:0; }
+  footer{ border-top:1px solid var(--line); margin-top:20px; padding-top:10px; color:var(--sub); font-size:13px; }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>คำนวณขนาดท่อช่วยหายใจเด็ก (ETT)</h1>
+      <p class="subtitle">รองรับอายุ 1–15 ปี • เลือกชนิด Cuffed / Uncuffed • ปัดเศษอายุ/4 ก่อนบวก • Responsive</p>
+    </header>
+
+    <section class="panel" aria-labelledby="formTitle">
+      <h2 id="formTitle" class="sr-only">แบบฟอร์มคำนวณ</h2>
+      <div class="form-grid">
+        <div>
+          <label for="age">อายุ (ปี)</label>
+          <div class="row">
+            <input id="age" type="number" inputmode="numeric" min="1" max="15" step="1" placeholder="เช่น 7" aria-describedby="ageHelp" />
+            <span class="badge" id="ageHelp">ช่วงที่รองรับ: 1–15 ปี</span>
+          </div>
+        </div>
+        <div>
+          <label>ชนิดท่อ (ETT Type)</label>
+          <div class="radio-group" role="radiogroup" aria-label="ชนิดท่อ">
+            <label class="row"><input type="radio" name="etype" value="auto" checked> แสดง Cuffed และ Uncuffed</label>
+            <label class="row"><input type="radio" name="etype" value="cuffed"> Cuffed</label>
+            <label class="row"><input type="radio" name="etype" value="uncuffed"> Uncuffed</label>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="calcBtn">คำนวณ</button>
+        <button class="btn" id="clearBtn">ล้างค่า</button>
+        <button class="btn" onclick="window.print()">พิมพ์</button>
+      </div>
+    </section>
+
+    <section class="result" id="resultWrap" aria-live="polite" hidden>
+      <h2 style="margin:0 0 8px">ผลการคำนวณ</h2>
+      <p id="ageEcho" class="subtitle" style="margin:0 0 8px"></p>
+      <div class="kpi" id="kpiGrid"><!-- cards --></div>
+      <div class="note">
+        <strong>กฎการปัดเศษ:</strong> ปัดเศษผลลัพธ์ของ (อายุ ÷ 4) ก่อนนำไปบวก เช่น อายุ 7 ปี → 7/4 = 1.75 → ปัดเป็น 2 แล้วค่อยบวก
+        <br>Uncuffed = (Age/4 ปัดเศษ) + 4, Cuffed = (Age/4 ปัดเศษ) + 3.5
+      </div>
+    </section>
+
+    <footer>
+      HTML เดียวจบ • Responsive • ฟอนต์ภาษาไทย • ใช้กฎปัดเศษใหม่ (ปัดเศษอายุ/4 ก่อนบวก)
+    </footer>
+  </div>
+
+<script>
+(function(){
+  const ageEl   = document.getElementById('age');
+  const resWrap = document.getElementById('resultWrap');
+  const grid    = document.getElementById('kpiGrid');
+  const ageEcho = document.getElementById('ageEcho');
+  const btnCalc = document.getElementById('calcBtn');
+  const btnClr  = document.getElementById('clearBtn');
+
+  function clampAge(v){
+    const n = parseInt(v,10);
+    if (Number.isNaN(n)) return null; if (n<1 || n>15) return null; return n;
+  }
+  function fmt(n, d=1){ return Number(n).toFixed(d).replace(/\.0$/,''); }
+
+  // ปัดเศษ: <0.5 ลง, >0.5 ขึ้น, =0.5 คง .5
+  function roundToHalfRule(x){
+    const intPart = Math.floor(x);
+    const frac = x - intPart;
+    if (frac < 0.5) return intPart;
+    if (frac > 0.5) return intPart + 1;
+    return intPart + 0.5;
+  }
+
+  function currentType(){
+    const r = document.querySelector('input[name="etype"]:checked');
+    return r ? r.value : 'auto';
+  }
+
+  function buildCard(title, id, depthAge, depthById){
+    const card = document.createElement('div');
+    card.className = 'card';
+    const h3 = document.createElement('h3'); h3.textContent = title;
+    const p1 = document.createElement('p');
+    p1.innerHTML = `<strong>ขนาดที่แนะนำ (ID):</strong> <span class="mono">${fmt(id,1)} mm</span>`;
+    const p2 = document.createElement('p');
+    p2.innerHTML = `<strong>ความลึกแนะนำ:</strong> จากอายุ ≈ <span class="mono">${fmt(depthAge,1)}</span> ซม. • จาก ID (3×) ≈ <span class="mono">${fmt(depthById,1)}</span> ซม.`;
+    card.appendChild(h3); card.appendChild(p1); card.appendChild(p2); return card;
+  }
+
+  function calculate(){
+    const a = clampAge(ageEl.value);
+    grid.innerHTML = '';
+    resWrap.hidden = false;
+
+    if (a===null){ ageEcho.textContent = 'โปรดกรอกอายุระหว่าง 1–15 ปี'; return; }
+    ageEcho.textContent = `อายุ: ${a} ปี`;
+
+    // ปัดเศษอายุ/4 ก่อนบวก
+    const ageDiv = roundToHalfRule(a/4);
+    const idUncuffed = ageDiv + 4;
+    const idCuffed = ageDiv + 3.5;
+
+    // ความลึก
+    const depthAge = a/2 + 12;
+    const depthU = 3 * idUncuffed;
+    const depthC = 3 * idCuffed;
+
+    const ty = currentType();
+    if (ty==='auto' || ty==='uncuffed'){
+      grid.appendChild(buildCard('Uncuffed ETT', idUncuffed, depthAge, depthU));
+    }
+    if (ty==='auto' || ty==='cuffed'){
+      grid.appendChild(buildCard('Cuffed ETT', idCuffed, depthAge, depthC));
+    }
+  }
+
+  btnCalc.addEventListener('click', calculate);
+  ageEl.addEventListener('keydown', e=>{ if(e.key==='Enter'){ calculate(); }});
+  document.querySelectorAll('input[name="etype"]').forEach(r=> r.addEventListener('change', ()=>{ if(!resWrap.hidden) calculate(); }));
+  btnClr.addEventListener('click', ()=>{
+    ageEl.value=''; resWrap.hidden=true; grid.innerHTML=''; ageEl.focus();
+    document.querySelector('input[name="etype"][value="auto"]').checked=true;
+  });
+})();
+</script>
+</body>
+</html>
